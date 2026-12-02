@@ -1,0 +1,7 @@
+# macOS Finder files
+.DS_Store
+
+# Downloaded certificates and SAML files (keep them out of Git)
+*.cer
+*.pem
+*.xml
