@@ -93,3 +93,66 @@ Most SAML failures are one of these values not matching.
 
 
 4. *(Browser: installed SAML-tracer and allowed it in private windows.)*
+
+### Step 2: Add the SAML app and set the basic configuration
+
+**Goal:** Register the app in Entra ID and tell Entra the app's identity and where to deliver assertions.
+
+**What I did:**
+1. Added the **Microsoft Entra SAML Toolkit** from the Entra gallery as **NovaLab SAML Toolkit**.
+2. Chose SAML as the single sign-on method.
+3. Set the Identifier, Reply URL and Sign on URL.
+4. Confirmed the settings with the Azure CLI.
+
+<img width="1146" height="713" alt="Screenshot 2026-12-03 at 15 28 05" src="https://github.com/user-attachments/assets/da00f7af-0691-460b-a75c-da1415236ade" />
+
+<img width="773" height="623" alt="Screenshot 2026-12-03 at 15 27 47" src="https://github.com/user-attachments/assets/f65f087f-5683-4088-b67d-90bf7d74fc9f" />
+
+<img width="832" height="623" alt="Screenshot 2026-12-03 at 15 26 55" src="https://github.com/user-attachments/assets/0ddf07ec-d567-4d57-b76c-092abcd69c25" />
+
+
+**The app:** the SAML Toolkit is a test service provider published by Microsoft. It displays every claim it receives, which makes it ideal for learning and troubleshooting SAML.
+
+**What adding a gallery app creates:**
+- An **app registration**: the application's definition, where the Identifier and Reply URL are stored.
+- A **service principal** (the Enterprise application): where single sign-on, user assignment and policies are configured.
+
+**Basic SAML Configuration:**
+
+| Field | Value | Role in the assertion |
+|---|---|---|
+| Identifier (Entity ID) | `https://samltoolkit.azurewebsites.net` | Becomes the `Audience`: the app rejects assertions addressed to anyone else |
+| Reply URL (ACS) | `https://samltoolkit.azurewebsites.net/SAML/Consume` | The only address Entra will send assertions to |
+| Sign on URL | `https://samltoolkit.azurewebsites.net/` | Where SP-initiated sign-in starts |
+
+**Why the Reply URL matters for security:** Entra only delivers assertions to Reply URLs registered for the app. If an attacker could change where assertions go, they could capture a signed proof of someone's identity.
+
+**This is half of the handshake:** Entra now knows the app. In Step 4, the app learns about Entra (its Login URL, Identifier and signing certificate).
+
+**Key terms:**
+- **Gallery app:** a template for a known application, with SSO defaults prepared by Microsoft.
+- **Entity ID:** a unique name for an identity provider or service provider.
+- **`preferredSingleSignOnMode`:** the service principal setting that records the SSO method (`saml`).
+
+**Commands used (in order):**
+
+1. *(Entra admin center: added the gallery app, chose SAML, and saved the Basic SAML Configuration.)* Confirm the service principal exists and uses SAML.
+   ```bash
+   az ad sp list --display-name "NovaLab SAML Toolkit" --query "[].{name:displayName, sso:preferredSingleSignOnMode, appId:appId}" -o table
+   ```
+
+2. Show the Identifier and Reply URL stored on the app registration.
+   ```bash
+   az ad app list --display-name "NovaLab SAML Toolkit" --query "[].{identifierUris:identifierUris, replyUrls:web.redirectUris}" -o json
+   ```
+<img width="914" height="257" alt="Screenshot 2026-12-03 at 15 28 35" src="https://github.com/user-attachments/assets/8a6ede83-5305-442c-b2a9-1bfef92b2eca" />
+
+3. Save to GitHub.
+   ```bash
+   git add .
+   git commit -m "Phase 3, Step 2: SAML app and basic configuration"
+   git push
+   ```
+
+   <img width="849" height="521" alt="Screenshot 2026-12-03 at 15 43 11" src="https://github.com/user-attachments/assets/91459fc7-a7ab-496b-8da1-a01d77604d9f" />
+
