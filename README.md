@@ -156,3 +156,53 @@ Most SAML failures are one of these values not matching.
 
    <img width="849" height="521" alt="Screenshot 2026-12-03 at 15 43 11" src="https://github.com/user-attachments/assets/91459fc7-a7ab-496b-8da1-a01d77604d9f" />
 
+### Step 3: Attributes & Claims
+
+**Goal:** Decide what information Entra ID puts inside the SAML assertion.
+
+**What I did:**
+1. Reviewed the required NameID and the template's default claims.
+2. Added a `department` claim from the user's department attribute.
+3. Added a groups claim limited to the groups assigned to the application.
+
+<img width="1364" height="883" alt="Screenshot 2026-12-03 at 22 38 19" src="https://github.com/user-attachments/assets/2ec05e43-f562-4267-9adb-ef36acf59aea" />
+
+
+**The NameID (Unique User Identifier):**
+The app uses the NameID to find the user's account. It must match what the app stores, exactly.
+
+| Source | Pros | Risk |
+|---|---|---|
+| `user.userprincipalname` (used here) | Readable; often matches the app's username | A UPN change makes the app treat the user as someone new |
+| `user.objectid` | Never changes | Not human-readable |
+
+**The claims:**
+
+| Claim | Source | Purpose |
+|---|---|---|
+| `.../claims/emailaddress` | `user.mail` | Email |
+| `.../claims/givenname` | `user.givenname` | First name |
+| `.../claims/surname` | `user.surname` | Last name |
+| `.../claims/name` | `user.userprincipalname` | Username |
+| `department` | `user.department` | Lets the app make decisions by department |
+| groups | Group IDs, groups assigned to the app only | Lets the app authorize by group |
+
+<img width="803" height="312" alt="Screenshot 2026-12-03 at 22 58 16" src="https://github.com/user-attachments/assets/7f4d359c-64ae-4244-b7bc-771ed8ac189a" />
+
+<img width="1371" height="653" alt="Screenshot 2026-12-03 at 22 36 01" src="https://github.com/user-attachments/assets/367c39fa-a2a5-4007-b7b0-d34d36963809" />
+
+The `http://schemas.xmlsoap.org/...` names are standard claim identifiers that apps recognize; they are names, not URLs that get called.
+
+**Why only the groups assigned to the app:** users can belong to hundreds of groups. Sending all of them bloats the assertion, reveals the organization's group structure to the app, and can exceed Entra's group-claim limit. The app receives only what it needs.
+
+<img width="1364" height="883" alt="Screenshot 2026-12-03 at 22 38 19" src="https://github.com/user-attachments/assets/c98eb6a3-49c2-4d86-8e2c-7cc485e042b5" />
+
+**Compared with Phase 2:** the `groups` claim here plays the same role as `groups` in the HR API's access token: the app authorizes on group IDs, which never change, instead of names.
+
+**Key terms:**
+- **Claim:** a piece of information about the user inside the assertion.
+- **NameID:** the claim the app uses to identify the user.
+- **Source attribute:** the user property in Entra that fills a claim.
+- **Namespace:** an optional prefix that makes a claim name globally unique.
+
+<img width="856" height="275" alt="Screenshot 2026-12-03 at 22 46 15" src="https://github.com/user-attachments/assets/c5b524d0-f578-4a3d-83df-59213ffbe311" />
